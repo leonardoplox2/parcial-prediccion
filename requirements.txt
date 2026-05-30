@@ -1,0 +1,7 @@
+# Project requirements (minimal)
+Django>=4.2
+numpy
+pandas
+scikit-learn
+tensorflow
+joblib

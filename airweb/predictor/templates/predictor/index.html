@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predicción de supervivencia · Vuelo AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #070d1a;
+            --bg-card: rgba(15, 27, 52, 0.72);
+            --border: rgba(148, 163, 184, 0.14);
+            --text: #e8edf5;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --gold: #d4a853;
+            --success: #34d399;
+            --danger: #f87171;
+            --radius: 14px;
+            --radius-lg: 22px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "DM Sans", system-ui, sans-serif;
+            color: var(--text);
+            background: var(--bg-deep);
+            line-height: 1.5;
+        }
+
+        .bg-scene {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(56, 189, 248, 0.18), transparent),
+                radial-gradient(ellipse 60% 40% at 100% 50%, rgba(212, 168, 83, 0.08), transparent),
+                radial-gradient(ellipse 50% 30% at 0% 80%, rgba(56, 189, 248, 0.06), transparent),
+                linear-gradient(180deg, #070d1a 0%, #0c1830 50%, #070d1a 100%);
+        }
+
+        .bg-scene::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        .page {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2.5rem 1.25rem 4rem;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            animation: fadeUp 0.6s ease-out;
+        }
+
+        .tab-nav {
+            display: flex;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-link {
+            padding: 0.85rem 1.25rem;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .tab-link:hover {
+            color: var(--text);
+            border-color: rgba(148, 163, 184, 0.24);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .tab-link.active {
+            color: var(--text);
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.25);
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            margin-bottom: 1rem;
+        }
+
+        .hero h1 {
+            font-family: "Fraunces", Georgia, serif;
+            font-size: clamp(1.85rem, 5vw, 2.75rem);
+            font-weight: 700;
+            margin: 0 0 0.75rem;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #fff 30%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            margin: 0 auto;
+            max-width: 32rem;
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .layout {
+            display: grid;
+            gap: 1.5rem;
+            animation: fadeUp 0.6s ease-out 0.1s both;
+        }
+
+        @media (min-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr 320px;
+                align-items: start;
+            }
+        }
+
+        .panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+        }
+
+        .panel-title {
+            font-family: "Fraunces", Georgia, serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0 0 0.35rem;
+        }
+
+        .panel-sub {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin: 0 0 1.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 1.1rem;
+        }
+
+        @media (min-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .form-grid .span-2 { grid-column: span 2; }
+        }
+
+        .field label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            letter-spacing: 0.02em;
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            padding: 0.7rem 0.9rem;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text);
+            background: rgba(7, 13, 26, 0.6);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none;
+        }
+
+        .field select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.85rem center;
+            padding-right: 2.2rem;
+        }
+
+        .field input::placeholder {
+            color: #64748b;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .btn-submit {
+            width: 100%;
+            margin-top: 0.5rem;
+            padding: 0.95rem 1.5rem;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #070d1a;
+            background: linear-gradient(135deg, var(--accent) 0%, #0ea5e9 100%);
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 28px var(--accent-glow);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        .result-card {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            border-radius: var(--radius-lg);
+            text-align: center;
+            animation: fadeUp 0.45s ease-out;
+            border: 1px solid var(--border);
+        }
+
+        .result-card.survive {
+            background: linear-gradient(145deg, rgba(52, 211, 153, 0.15), rgba(15, 27, 52, 0.9));
+            border-color: rgba(52, 211, 153, 0.35);
+        }
+
+        .result-card.no-survive {
+            background: linear-gradient(145deg, rgba(248, 113, 113, 0.12), rgba(15, 27, 52, 0.9));
+            border-color: rgba(248, 113, 113, 0.3);
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .result-verdict {
+            font-family: "Fraunces", Georgia, serif;
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0 0 0.25rem;
+        }
+
+        .result-card.survive .result-verdict { color: var(--success); }
+        .result-card.no-survive .result-verdict { color: var(--danger); }
+
+        .result-pct {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--text);
+        }
+
+        .result-pct span {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .meter {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .result-card.survive .meter-fill {
+            background: linear-gradient(90deg, #059669, var(--success));
+        }
+
+        .result-card.no-survive .meter-fill {
+            background: linear-gradient(90deg, #dc2626, var(--danger));
+        }
+
+        .alert-error {
+            margin-top: 1.25rem;
+            padding: 1rem 1.15rem;
+            border-radius: var(--radius);
+            background: rgba(248, 113, 113, 0.12);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #fecaca;
+            font-size: 0.9rem;
+            animation: fadeUp 0.35s ease-out;
+        }
+
+        .alert-error strong {
+            color: #fca5a5;
+        }
+
+        .sidebar .info-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .info-list li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.88rem;
+        }
+
+        .info-list li:last-child { border-bottom: none; }
+
+        .info-list strong {
+            display: block;
+            color: var(--text);
+            font-size: 0.82rem;
+            margin-bottom: 0.15rem;
+        }
+
+        .info-list span {
+            color: var(--text-muted);
+        }
+
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 1.25rem;
+        }
+
+        .tech-tag {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.25rem 0.55rem;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .model-picker {
+            padding: 1rem;
+            border-radius: var(--radius);
+            background: rgba(56, 189, 248, 0.06);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            margin-bottom: 0.25rem;
+        }
+
+        .model-picker select:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .model-hint {
+            margin: 0.5rem 0 0;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .result-model {
+            font-size: 0.85rem;
+            color: var(--accent);
+            margin: 0 0 0.5rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2.5rem;
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-scene" aria-hidden="true"></div>
+
+    <div class="page">
+        <nav class="tab-nav">
+            <a class="tab-link active" href="{% url 'index' %}">Vuelo</a>
+            <a class="tab-link" href="{% url 'dengue' %}">Dengue Perú</a>
+            <a class="tab-link" href="{% url 'other_disease' %}">Otra enfermedad</a>
+        </nav>
+        <header class="hero">
+            <div class="hero-badge">Django · TensorFlow · scikit-learn</div>
+            <h1>Predicción de supervivencia</h1>
+            <p>Compara una red neuronal y un árbol de decisiones entrenados con datos de un vuelo. Elige el modelo y completa el perfil del pasajero.</p>
+        </header>
+
+        <div class="layout">
+            <main class="panel">
+                <h2 class="panel-title">Datos del pasajero</h2>
+                <p class="panel-sub">Todos los campos son obligatorios para generar la predicción.</p>
+
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="field span-2 model-picker">
+                        <label for="model_type">Modelo de predicción</label>
+                        <select name="model_type" id="model_type" required>
+                            <option value="neural" {% if model_type == "neural" %}selected{% endif %}>
+                                Red neuronal (TensorFlow)
+                            </option>
+                            <option value="tree" {% if model_type == "tree" %}selected{% endif %} {% if not tree_available %}disabled{% endif %}>
+                                Árbol de decisiones (scikit-learn)
+                            </option>
+                        </select>
+                        {% if not tree_available %}
+                        <p class="model-hint">Para habilitar el árbol, ejecuta <code>python arbol_decisiones.py</code> en la raíz del proyecto.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="sex">Sexo</label>
+                            <select name="sex" id="sex" required>
+                                <option value="">Seleccione</option>
+                                <option value="male">Hombre</option>
+                                <option value="female">Mujer</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="age">Edad</label>
+                            <input type="number" step="any" id="age" name="age" placeholder="Ej. 25" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="siblings">Hermanos / cónyuges a bordo</label>
+                            <input type="number" id="siblings" name="siblings" placeholder="Ej. 1" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="parch">Padres / hijos a bordo</label>
+                            <input type="number" id="parch" name="parch" placeholder="Ej. 0" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="fare">Tarifa del boleto</label>
+                            <input type="number" step="any" id="fare" name="fare" placeholder="Ej. 72.50" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="travel_class">Clase del viaje</label>
+                            <select name="travel_class" id="travel_class" required>
+                                <option value="">Seleccione</option>
+                                <option value="First">Primera clase</option>
+                                <option value="Second">Segunda clase</option>
+                                <option value="Third">Tercera clase</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="deck">Cubierta (deck)</label>
+                            <select name="deck" id="deck" required>
+                                <option value="">Seleccione</option>
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                                <option value="E">E</option>
+                                <option value="F">F</option>
+                                <option value="G">G</option>
+                                <option value="unknown">Desconocido</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="embark_town">Ciudad de embarque</label>
+                            <select name="embark_town" id="embark_town" required>
+                                <option value="">Seleccione</option>
+                                <option value="Southampton">Southampton</option>
+                                <option value="Cherbourg">Cherbourg</option>
+                                <option value="Queenstown">Queenstown</option>
+                            </select>
+                        </div>
+
+                        <div class="field span-2">
+                            <label for="alone">¿Viaja solo?</label>
+                            <select name="alone" id="alone" required>
+                                <option value="">Seleccione</option>
+                                <option value="y">Sí</option>
+                                <option value="n">No</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Calcular predicción</button>
+                </form>
+
+                {% if prediction %}
+                <div class="result-card {% if prediction == 'Sobrevive' %}survive{% else %}no-survive{% endif %}">
+                    <p class="result-model">{{ model_label }}</p>
+                    <p class="result-label">Resultado del modelo</p>
+                    <p class="result-verdict">{{ prediction }}</p>
+                    <p class="result-pct">{{ percentage }}<span>% probabilidad</span></p>
+                    <div class="meter" role="presentation">
+                        <div class="meter-fill" style="width: {{ percentage }}%"></div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if error %}
+                <div class="alert-error" role="alert">
+                    <strong>Error al procesar:</strong> {{ error }}
+                </div>
+                {% endif %}
+            </main>
+
+            <aside class="panel sidebar">
+                <h2 class="panel-title">Guía de campos</h2>
+                <p class="panel-sub">Variables usadas por el modelo de red neuronal.</p>
+
+                <ul class="info-list">
+                    <li>
+                        <strong>Sexo y edad</strong>
+                        <span>Datos demográficos del pasajero.</span>
+                    </li>
+                    <li>
+                        <strong>Familiares a bordo</strong>
+                        <span>Hermanos, cónyuge, padres o hijos en el mismo viaje.</span>
+                    </li>
+                    <li>
+                        <strong>Tarifa y clase</strong>
+                        <span>Indicadores socioeconómicos del pasaje.</span>
+                    </li>
+                    <li>
+                        <strong>Cubierta y puerto</strong>
+                        <span>Ubicación en el barco y lugar de embarque.</span>
+                    </li>
+                    <li>
+                        <strong>Viaja solo</strong>
+                        <span>Si no viajaba acompañado de familiares cercanos.</span>
+                    </li>
+                </ul>
+
+                <div class="tech-tags">
+                    <span class="tech-tag">Red neuronal</span>
+                    <span class="tech-tag">Árbol de decisiones</span>
+                    <span class="tech-tag">Django 5</span>
+                </div>
+            </aside>
+        </div>
+
+        <footer>
+            Proyecto académico · predicción basada en datos históricos del RMS Titanic
+        </footer>
+    </div>
+</body>
+
+</html>

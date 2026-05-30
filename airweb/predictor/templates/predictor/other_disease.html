@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+{% load static %}
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otra enfermedad · Predicción</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #070d1a;
+            --bg-card: rgba(15, 27, 52, 0.72);
+            --border: rgba(148, 163, 184, 0.14);
+            --text: #e8edf5;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.25);
+            --gold: #d4a853;
+            --radius: 14px;
+            --radius-lg: 22px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "DM Sans", system-ui, sans-serif;
+            color: var(--text);
+            background: var(--bg-deep);
+            line-height: 1.5;
+        }
+
+        .bg-scene {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: linear-gradient(180deg, #070d1a 0%, #0c1830 50%, #070d1a 100%);
+        }
+
+        .bg-scene::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        .page {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2.5rem 1.25rem 4rem;
+        }
+
+        .tab-nav {
+            display: flex;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-link {
+            padding: 0.85rem 1.25rem;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .tab-link:hover {
+            color: var(--text);
+            border-color: rgba(148, 163, 184, 0.24);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .tab-link.active {
+            color: var(--text);
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.25);
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 2rem 1rem;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.95rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            margin-bottom: 1rem;
+        }
+
+        .hero h1 {
+            font-family: "Fraunces", Georgia, serif;
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            margin: 0 0 0.75rem;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #ffffff 20%, var(--accent) 55%, var(--gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            margin: 0 auto;
+            max-width: 30rem;
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .panel {
+            background: rgba(15, 27, 52, 0.9);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            box-shadow: 0 24px 48px rgba(0,0,0,0.25);
+        }
+
+        .panel-title {
+            font-family: "Fraunces", Georgia, serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 0 0 0.8rem;
+        }
+
+        .panel-sub {
+            color: var(--text-muted);
+            margin: 0 0 1.5rem;
+            line-height: 1.7;
+        }
+
+        .info-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .info-list li {
+            padding: 0.9rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            color: var(--text);
+        }
+
+        .info-list strong {
+            display: block;
+            margin-bottom: 0.3rem;
+            font-size: 0.95rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2.5rem;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-scene" aria-hidden="true"></div>
+    <div class="page">
+        <nav class="tab-nav">
+            <a class="tab-link" href="{% url 'index' %}">Titanic</a>
+            <a class="tab-link" href="{% url 'dengue' %}">Dengue Perú</a>
+            <a class="tab-link active" href="{% url 'other_disease' %}">Otra enfermedad</a>
+        </nav>
+
+        <header class="hero">
+            <div class="hero-badge">Próximo modelo</div>
+            <h1>Otra enfermedad</h1>
+            <p>Esta sección puede convertirse en una predicción de enfermedad diferente cuando tengas un nuevo dataset y un modelo entrenado.</p>
+        </header>
+
+        <div class="panel">
+            <h2 class="panel-title">¿Qué puedes hacer?</h2>
+            <p class="panel-sub">Si quieres que agregue otra enfermedad real, necesito el modelo entrenado o los datos para entrenarlo. Mientras tanto, esta página muestra un placeholder seguro.</p>
+            <ul class="info-list">
+                <li><strong>Acción 1</strong> - Proporciona un dataset con características y etiqueta de enfermedad.</li>
+                <li><strong>Acción 2</strong> - Indica qué enfermedad quieres predecir.</li>
+                <li><strong>Acción 3</strong> - Puedo crear la ruta, el formulario y la lógica para el nuevo modelo.</li>
+            </ul>
+        </div>
+
+        <footer>App de predicción · Diseño preparado para extender a más enfermedades.</footer>
+    </div>
+</body>
+</html>
